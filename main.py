@@ -19,12 +19,14 @@ class MyWindow(QWidget):
         vbox = QVBoxLayout()
         vbox.add_widget(label1)
 
-        # TODO: Add Dataset selection and Table Display GUI
+        # TODO (Edwin): Add Dataset selection and Table Display GUI
         
         
 
 
-        #TODO: Add Visualization display and variable selectionGUI
+        # TODO (Lucy): Add Visualization display and variable selectionGUI
+
+
 
 
         #Sets layout and window size
