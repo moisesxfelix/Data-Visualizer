@@ -75,7 +75,7 @@ def remove_duplicates(data : pd.DataFrame) -> pd.DataFrame:
 #          and filling in missing values with the median for numeric columns and the mode for other columns
 # Parameters: dataframe
 # Returns: cleaned dataframe
-def general_clean(data : pd.dataFrame) -> pd.DataFrame:
+def general_clean(data : pd.DataFrame) -> pd.DataFrame:
     if data is None:
         return None
     data = remove_duplicates(data)
