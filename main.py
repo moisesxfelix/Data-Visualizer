@@ -24,7 +24,7 @@ class MyWindow(QWidget):
         
 
 
-        # TODO (Lucy): Add Visualization display and variable selectionGUI
+        # TODO (Lucy): Add Visualization display and variable selection GUI
 
 
 

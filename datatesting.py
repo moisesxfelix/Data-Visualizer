@@ -1,6 +1,6 @@
 import helperfunctions.data as data
 
-filename = 'datasets/bakery_sales_dataset.csv'
+filename = 'datasets/student_performance_dataset.csv'
 
 #Load in dataset
 df = data.load_csv(filename)
@@ -15,7 +15,7 @@ print(df.head())
 print(data.count_total_na(df))
 
 #Attempt to fill in median of a column of string type
-data.fill_na_median(df, 'Festival')
+#data.fill_na_median(df, 'Festival')
 
 df.info()
 
@@ -24,3 +24,7 @@ data.drop_excessive_na_columns(df)
 
 #Check columns dropped
 df.info()
+
+# #Check mode in Age column
+# print(df['Age'].mode())
+# print(df['Age'].value_counts())
