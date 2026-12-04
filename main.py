@@ -1,4 +1,5 @@
 import os
+import signal
 import sys
 import pandas as pd
 from PySide6.QtWidgets import (QApplication, QLineEdit, QComboBox,
@@ -10,6 +11,7 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtCore import Slot
 from PySide6.QtCore import Qt
 from io import BytesIO
+from PySide6.QtCore import QTimer
 from __feature__ import snake_case, true_property
 
 import helperfunctions.plot as plot
@@ -328,6 +330,12 @@ class MyWindow(QWidget):
 
 # create a MyWindow object
 my_win = MyWindow()
+
+# Handle Ctrl+C so it works as expected.
+signal.signal(signal.SIGINT, lambda *_: my_app.quit())
+signal_timer = QTimer()
+signal_timer.timeout.connect(lambda: None)
+signal_timer.start(200)
 
 # enter the Qt main loop and start to execute the Qt code
 sys.exit(my_app.exec())
