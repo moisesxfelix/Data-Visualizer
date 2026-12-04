@@ -32,6 +32,9 @@ class MyWindow(QWidget):
         # Title stuff.
         self.window_title = 'Data Visualizer'
 
+        # Currently loaded dataframe.
+        self.df = None
+
         # Select dataset.
         self.dataset_box = QLineEdit()
         self.dataset_box.text = 'Select A Dataset...'
@@ -47,12 +50,24 @@ class MyWindow(QWidget):
         self.table.edit_triggers = QAbstractItemView.EditTrigger.NoEditTriggers
         self.table.word_wrap = False
 
+        # Left sidebar.
+        self.print_button = QPushButton('Print to console')
+        self.print_button.clicked.connect(self.printDf)
+        sidebar_layout = QVBoxLayout()
+        sidebar_layout.add_widget(self.print_button)
+        sidebar = QWidget()
+        sidebar.set_layout(sidebar_layout)
+        sidebar.set_fixed_width(150)
+
         # TODO (Lucy): Add Visualization display and variable selection GUI
 
         # Layout stuff.
+        content_row = QHBoxLayout()
+        content_row.add_widget(sidebar)
+        content_row.add_widget(self.table, 1)
         main_layout = QVBoxLayout()
         main_layout.add_layout(top_row)
-        main_layout.add_widget(self.table, 1)
+        main_layout.add_layout(content_row, 1)
         self.set_layout(main_layout)
 
         # Sets window size and shows the window
@@ -70,8 +85,12 @@ class MyWindow(QWidget):
         if df is None:
             return
 
+        self.df = df
         self.dataset_box.text = os.path.basename(file_name)
-        self.showTable(df)
+        self.showTable(self.df)
+
+    def printDf(self):
+        print(self.df)
 
     def showTable(self, df):
         # Temporarily disable sorting before filling in the table.
