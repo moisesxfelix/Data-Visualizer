@@ -6,10 +6,11 @@ from PySide6.QtWidgets import (QApplication, QLineEdit, QComboBox,
                                QPushButton, QVBoxLayout, QHBoxLayout,
                                QLabel, QWidget,
                                QTableWidget, QTableWidgetItem,
-                               QFileDialog, QAbstractItemView)
-from PySide6.QtGui import (QPixmap)
+                               QFileDialog, QAbstractItemView, QMessageBox)
+from PySide6.QtGui import QPixmap
 from PySide6.QtCore import Slot
 from PySide6.QtCore import Qt
+from io import BytesIO
 from PySide6.QtCore import QTimer
 from __feature__ import snake_case, true_property
 
@@ -31,6 +32,9 @@ class MyWindow(QWidget):
     def __init__(self):
         super().__init__()
 
+        # Store the currently selected dataset.
+        self.df = None
+
         # Title stuff.
         self.window_title = 'Data Visualizer'
 
@@ -49,16 +53,78 @@ class MyWindow(QWidget):
         self.table.edit_triggers = QAbstractItemView.EditTrigger.NoEditTriggers
         self.table.word_wrap = False
 
-        # TODO (Lucy): Add Visualization display and variable selection GUI
+        ##Visualization display and variable selection...
+        visualization_label = QLabel('Visualization')
+
+        # Chart type selection.
+        self.chart_type = QComboBox()
+        self.chart_type.add_items([
+            'Histogram',
+            'Line Graph',
+            'Scatterplot',
+            'Bar Chart',
+            'Box Plot'
+        ])
+
+        # Variable selection.
+        self.x_variable = QComboBox()
+        self.y_variable = QComboBox()
+
+        # Generate graph button.
+        self.generate_button = QPushButton('Generate Graph')
+        self.generate_button.clicked.connect(self.generateGraph)
+        self.generate_button.enabled = False
+
+        # Update variable selection when chart type changes.
+        self.chart_type.currentTextChanged.connect(
+            self.updateVariableSelection
+        )
+
+        # Visualization controls layout.
+        controls_layout = QHBoxLayout()
+
+        controls_layout.add_widget(QLabel('Chart Type:'))
+        controls_layout.add_widget(self.chart_type)
+
+        controls_layout.add_widget(QLabel('X Variable:'))
+        controls_layout.add_widget(self.x_variable)
+
+        controls_layout.add_widget(QLabel('Y Variable:'))
+        controls_layout.add_widget(self.y_variable)
+
+        controls_layout.add_widget(self.generate_button)
+
+        # Graph display.
+        self.graph_display = QLabel('Generate a graph to display it here.')
+        self.graph_display.alignment = Qt.AlignmentFlag.AlignCenter
+        self.graph_display.set_minimum_height = 300
+        self.graph_display.scaled_contents = True
+        self.graph_display.set_style_sheet = (
+            'background-color: white; color: black;'
+        )
+
+        # Separate layout for the graph.
+        self.graph_layout = QVBoxLayout()
+        self.graph_layout.add_widget(self.graph_display)
+
+        # Visualization layout.
+        self.visualization_layout = QVBoxLayout()
+        self.visualization_layout.add_widget(visualization_label)
+        self.visualization_layout.add_layout(controls_layout)
+        self.visualization_layout.add_layout(self.graph_layout, 1)
+
+        # Disable Y variable for the default histogram.
+        self.updateVariableSelection()
 
         # Layout stuff.
         main_layout = QVBoxLayout()
         main_layout.add_layout(top_row)
         main_layout.add_widget(self.table, 1)
+        main_layout.add_layout(self.visualization_layout, 2)
         self.set_layout(main_layout)
 
         # Sets window size and shows the window
-        self.resize(800, 600)
+        self.resize(1200, 800)
         self.show()
 
     def selectDataset(self):
@@ -74,6 +140,11 @@ class MyWindow(QWidget):
 
         self.dataset_box.text = os.path.basename(file_name)
         self.showTable(df)
+
+        # Update visualization with the selected dataset.
+        self.df = df
+        self.updateVariableSelection()
+        self.generate_button.enabled = not df.empty
 
     def showTable(self, df):
         # Temporarily disable sorting before filling in the table.
@@ -97,6 +168,165 @@ class MyWindow(QWidget):
 
         self.table.sorting_enabled = True
 
+    def updateVariableSelection(self):
+        chart = self.chart_type.current_text
+
+        # Clear previous variable options.
+        self.x_variable.clear()
+        self.y_variable.clear()
+
+        # Histogram and Box Plot only need one variable.
+        single_variable = chart in ['Histogram', 'Box Plot']
+
+        self.y_variable.enabled = not single_variable
+
+        # Stop if no dataset has been selected.
+        if self.df is None:
+            return
+
+        # Get all column names.
+        columns = self.df.columns.tolist()
+
+        # Get numerical column names.
+        numeric_columns = self.df.select_dtypes(
+            include='number'
+        ).columns.tolist()
+
+        # Set available variables based on chart type.
+        if chart in ['Histogram', 'Box Plot']:
+            self.x_variable.add_items(numeric_columns)
+
+        elif chart == 'Scatterplot':
+            self.x_variable.add_items(numeric_columns)
+            self.y_variable.add_items(numeric_columns)
+
+        elif chart == 'Line Graph':
+            self.x_variable.add_items(columns)
+            self.y_variable.add_items(numeric_columns)
+
+        elif chart == 'Bar Chart':
+            self.x_variable.add_items(columns)
+            self.y_variable.add_items(numeric_columns)
+
+    def generateGraph(self):
+        print("Generate Graph button clicked")
+
+        # Make sure a dataset is selected.
+        if self.df is None:
+            return
+
+        # Get the selected chart and variables.
+        chart = self.chart_type.current_text
+        x_column = self.x_variable.current_text
+        y_column = self.y_variable.current_text
+
+        print("Chart:", chart)
+        print("X Variable:", x_column)
+        print("Y Variable:", y_column)
+
+        # Make sure an X variable is selected.
+        if not x_column:
+            QMessageBox.warning(
+                self,
+                'Missing Variable',
+                'Please select an X variable.'
+            )
+            return
+
+        function_names = {
+            'Histogram': 'histogram',
+            'Line Graph': 'line_graph',
+            'Scatterplot': 'scatterplot',
+            'Bar Chart': 'bar_chart',
+            'Box Plot': 'box_plot'
+        }
+
+        if not hasattr(plot, function_names[chart]):
+            QMessageBox.information(
+                self,
+                'Coming Soon',
+                f'{chart} has not been implemented yet.'
+            )
+            return
+
+        if chart in ['Line Graph', 'Scatterplot', 'Bar Chart']:
+            if not y_column:
+                QMessageBox.warning(
+                    self,
+                    'Missing Variable',
+                    'Please select a Y variable.'
+                )
+                return
+        try:
+            # Generate the selected graph.
+            if chart == 'Histogram':
+                print("Generating histogram...")
+                fig = plot.histogram(self.df, x_column)
+                print("Histogram generated successfully.")
+
+            elif chart == 'Line Graph':
+                fig = plot.line_graph(
+                    self.df, x_column, y_column
+                )
+
+            elif chart == 'Scatterplot':
+                fig = plot.scatterplot(
+                    self.df, x_column, y_column
+                )
+
+            elif chart == 'Bar Chart':
+                fig = plot.bar_chart(
+                    self.df, x_column, y_column
+                )
+
+            elif chart == 'Box Plot':
+                fig = plot.box_plot(self.df, x_column)
+
+            # Display the generated figure.
+            self.displayGraph(fig)
+
+        except Exception as error:
+            QMessageBox.warning(
+                self,
+                'Visualization Error',
+                str(error)
+            )
+
+    def displayGraph(self, fig):
+        # Adjust the figure to match the display area.
+        width = self.graph_display.width
+        height = self.graph_display.height
+
+        fig.set_size_inches(width / 100, height / 100)
+        fig.tight_layout()
+
+        # Create an in-memory image buffer.
+        buffer = BytesIO()
+
+        # Save the generated figure as a PNG image.
+        fig.savefig(
+            buffer,
+            format='png',
+            dpi=100,
+            facecolor='white'
+        )
+
+        # Move to the beginning of the buffer.
+        buffer.seek(0)
+
+        # Convert the image into a QPixmap.
+        pixmap = QPixmap()
+
+        if not pixmap.load_from_data(buffer.read()):
+            buffer.close()
+            raise ValueError('Unable to load graph image.')
+
+        # Display the graph.
+        self.graph_display.pixmap = pixmap
+
+        buffer.close()
+
+        print('Graph image displayed successfully.')
 
 # create a MyWindow object
 my_win = MyWindow()
