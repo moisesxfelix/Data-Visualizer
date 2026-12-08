@@ -48,6 +48,63 @@ class MyWindow(QWidget):
         top_row.add_widget(self.dataset_box, 1)
         top_row.add_widget(select_button)
 
+        # Data processing controls.
+        self.column_selector = QComboBox()
+        self.column_selector.tool_tip = (
+            'Column used by Fill Median and Fill Mode.'
+        )
+
+        self.count_na_button = QPushButton('Count Missing')
+        self.count_na_button.tool_tip = 'Count the total missing values in the dataset.'
+        self.count_na_button.clicked.connect(self.countMissingValues)
+
+        self.fill_median_button = QPushButton('Fill Median')
+        self.fill_median_button.tool_tip = (
+            'Fill missing values in the selected numeric column with its median.'
+        )
+        self.fill_median_button.clicked.connect(self.fillMissingMedian)
+
+        self.fill_mode_button = QPushButton('Fill Mode')
+        self.fill_mode_button.tool_tip = (
+            'Fill missing values in the selected column with its most common value.'
+        )
+        self.fill_mode_button.clicked.connect(self.fillMissingMode)
+
+        self.drop_na_button = QPushButton('Drop Excess NA')
+        self.drop_na_button.tool_tip = 'Drop columns that are more than 50% missing.'
+        self.drop_na_button.clicked.connect(self.dropExcessiveNAColumns)
+
+        self.remove_duplicates_button = QPushButton('Remove Duplicates')
+        self.remove_duplicates_button.tool_tip = 'Remove duplicate rows.'
+        self.remove_duplicates_button.clicked.connect(self.removeDuplicates)
+
+        self.general_clean_button = QPushButton('Clean Data')
+        self.general_clean_button.tool_tip = (
+            'Remove duplicates, drop mostly-empty columns, and fill missing values.'
+        )
+        self.general_clean_button.clicked.connect(self.generalClean)
+
+        # These controls only make sense once a dataset is loaded.
+        self.data_buttons = [
+            self.count_na_button,
+            self.fill_median_button,
+            self.fill_mode_button,
+            self.drop_na_button,
+            self.remove_duplicates_button,
+            self.general_clean_button
+        ]
+        self.setDataControlsEnabled(False)
+
+        processing_row = QHBoxLayout()
+        processing_row.add_widget(QLabel('Column:'))
+        processing_row.add_widget(self.column_selector)
+        processing_row.add_widget(self.count_na_button)
+        processing_row.add_widget(self.fill_median_button)
+        processing_row.add_widget(self.fill_mode_button)
+        processing_row.add_widget(self.drop_na_button)
+        processing_row.add_widget(self.remove_duplicates_button)
+        processing_row.add_widget(self.general_clean_button)
+
         # Table.
         self.table = QTableWidget()
         self.table.edit_triggers = QAbstractItemView.EditTrigger.NoEditTriggers
@@ -119,6 +176,7 @@ class MyWindow(QWidget):
         # Layout stuff.
         main_layout = QVBoxLayout()
         main_layout.add_layout(top_row)
+        main_layout.add_layout(processing_row)
         main_layout.add_widget(self.table, 1)
         main_layout.add_layout(self.visualization_layout, 2)
         self.set_layout(main_layout)
@@ -143,8 +201,104 @@ class MyWindow(QWidget):
 
         # Update visualization with the selected dataset.
         self.df = df
+        self.setDataControlsEnabled(True)
+        self.updateColumnSelection()
         self.updateVariableSelection()
         self.generate_button.enabled = not df.empty
+
+    def setDataControlsEnabled(self, enabled):
+        self.column_selector.enabled = enabled
+        for button in self.data_buttons:
+            button.enabled = enabled
+
+    def updateColumnSelection(self):
+        previous = self.column_selector.current_text
+        self.column_selector.clear()
+
+        if self.df is None:
+            return
+
+        columns = [str(column) for column in self.df.columns]
+        self.column_selector.add_items(columns)
+
+        # Keep the previous selection if that column still exists.
+        if previous in columns:
+            self.column_selector.current_text = previous
+
+    def selectedColumn(self):
+        column = self.column_selector.current_text
+        if not column:
+            QMessageBox.warning(
+                self,
+                'Missing Column',
+                'Please select a column.'
+            )
+            return None
+        return column
+
+    def refreshDataView(self):
+        self.showTable(self.df)
+        self.updateColumnSelection()
+        self.updateVariableSelection()
+        self.generate_button.enabled = self.df is not None and not self.df.empty
+        self.resetGraph()
+
+    def resetGraph(self):
+        self.graph_display.clear()
+        self.graph_display.text = 'Generate a graph to display it here.'
+
+    def applyDataFunction(self, function, *args):
+        if self.df is None:
+            return
+
+        try:
+            # Work on a copy so a failed operation leaves the table unchanged.
+            result = function(self.df.copy(), *args)
+        except Exception as error:
+            QMessageBox.warning(
+                self,
+                'Data Processing Error',
+                str(error)
+            )
+            return
+
+        if result is None:
+            return
+
+        self.df = result
+        self.refreshDataView()
+
+    def countMissingValues(self):
+        if self.df is None:
+            return
+
+        total = data.count_total_na(self.df)
+        QMessageBox.information(
+            self,
+            'Missing Values',
+            f'Total missing values: {total}'
+        )
+
+    def fillMissingMedian(self):
+        column = self.selectedColumn()
+        if column is None:
+            return
+        self.applyDataFunction(data.fill_na_median, column)
+
+    def fillMissingMode(self):
+        column = self.selectedColumn()
+        if column is None:
+            return
+        self.applyDataFunction(data.fill_na_mode, column)
+
+    def dropExcessiveNAColumns(self):
+        self.applyDataFunction(data.drop_excessive_na_columns)
+
+    def removeDuplicates(self):
+        self.applyDataFunction(data.remove_duplicates)
+
+    def generalClean(self):
+        self.applyDataFunction(data.general_clean)
 
     def showTable(self, df):
         # Temporarily disable sorting before filling in the table.
