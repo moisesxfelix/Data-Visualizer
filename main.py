@@ -54,6 +54,7 @@ class MyWindow(QWidget):
             'Column used by Fill Median and Fill Mode.'
         )
 
+        # Add more buttons for the data cleaning functions.
         self.count_na_button = QPushButton('Count Missing')
         self.count_na_button.tool_tip = 'Count the total missing values in the dataset.'
         self.count_na_button.clicked.connect(self.countMissingValues)
@@ -95,6 +96,7 @@ class MyWindow(QWidget):
         ]
         self.setDataControlsEnabled(False)
 
+        # Actually add the created widgets to the row in the UI.
         processing_row = QHBoxLayout()
         processing_row.add_widget(QLabel('Column:'))
         processing_row.add_widget(self.column_selector)
@@ -236,6 +238,7 @@ class MyWindow(QWidget):
             return None
         return column
 
+    # Function to refres the data view.
     def refreshDataView(self):
         self.showTable(self.df)
         self.updateColumnSelection()
@@ -247,6 +250,7 @@ class MyWindow(QWidget):
         self.graph_display.clear()
         self.graph_display.text = 'Generate a graph to display it here.'
 
+    # This applies a data function to the correct columns in the table.
     def applyDataFunction(self, function, *args):
         if self.df is None:
             return
@@ -279,12 +283,16 @@ class MyWindow(QWidget):
             f'Total missing values: {total}'
         )
 
+    # Data may have na values, so this replaces the nav values
+    # with the median of the dataset.
     def fillMissingMedian(self):
         column = self.selectedColumn()
         if column is None:
             return
         self.applyDataFunction(data.fill_na_median, column)
 
+    # Data may have na values, so this replaces the nav values
+    # with the mode of the dataset.
     def fillMissingMode(self):
         column = self.selectedColumn()
         if column is None:
