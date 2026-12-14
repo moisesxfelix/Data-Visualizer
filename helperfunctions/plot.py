@@ -3,6 +3,13 @@ import helperfunctions.data as data
 from matplotlib.figure import Figure
 from pandas.api.types import is_numeric_dtype
 
+THEMES = {
+    'Default': 'default',
+    'Dark': 'dark_background',
+    'GGPlot': 'ggplot',
+    'Grayscale': 'grayscale',
+    'Colorblind': 'tableau-colorblind10',
+}
 
 def histogram(data, column):
     fig = Figure()
@@ -156,3 +163,6 @@ def box_plot(data, column):
     fig.tight_layout()
     return fig
 
+def set_theme(theme):
+    """set the theme for the matplotlib plots."""
+    plt.style.use(THEMES.get(theme, 'default'))

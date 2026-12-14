@@ -42,8 +42,10 @@ class MyWindow(QWidget):
         self.dataset_box = QLineEdit()
         self.dataset_box.text = 'Select A Dataset...'
         self.dataset_box.read_only = True
+
         select_button = QPushButton('Select')
         select_button.clicked.connect(self.selectDataset)
+
         top_row = QHBoxLayout()
         top_row.add_widget(self.dataset_box, 1)
         top_row.add_widget(select_button)
@@ -113,7 +115,7 @@ class MyWindow(QWidget):
         self.table.word_wrap = False
 
         ##Visualization display and variable selection...
-        visualization_label = QLabel('Visualization')
+        visualization_label = QLabel('Visualization:')
 
         # Chart type selection.
         self.chart_type = QComboBox()
@@ -139,17 +141,30 @@ class MyWindow(QWidget):
             self.updateVariableSelection
         )
 
+        # Theme selection.
+        self.theme_selector = QComboBox()
+        self.theme_selector.add_items(plot.THEMES.keys())
+
         # Visualization controls layout.
         controls_layout = QHBoxLayout()
+        controls_layout.spacing = 8
 
         controls_layout.add_widget(QLabel('Chart Type:'))
         controls_layout.add_widget(self.chart_type)
+        controls_layout.add_spacing(100)
 
         controls_layout.add_widget(QLabel('X Variable:'))
         controls_layout.add_widget(self.x_variable)
+        controls_layout.add_spacing(100)
 
         controls_layout.add_widget(QLabel('Y Variable:'))
         controls_layout.add_widget(self.y_variable)
+        controls_layout.add_spacing(100)
+
+        controls_layout.add_stretch()
+
+        controls_layout.add_widget(QLabel('Theme:'))
+        controls_layout.add_widget(self.theme_selector)
 
         controls_layout.add_widget(self.generate_button)
 
@@ -377,10 +392,13 @@ class MyWindow(QWidget):
         if self.df is None:
             return
 
-        # Get the selected chart and variables.
+        # Get the selected chart, theme, and variables.
         chart = self.chart_type.current_text
         x_column = self.x_variable.current_text
         y_column = self.y_variable.current_text
+
+        theme = self.theme_selector.current_text
+        plot.set_theme(theme)
 
         print("Chart:", chart)
         print("X Variable:", x_column)
@@ -470,7 +488,7 @@ class MyWindow(QWidget):
             buffer,
             format='png',
             dpi=100,
-            facecolor='white'
+            facecolor=fig.get_facecolor()
         )
 
         # Move to the beginning of the buffer.
