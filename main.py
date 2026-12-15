@@ -21,6 +21,8 @@ my_app = QApplication([])
 
 # Sort numbers (not text). See https://stackoverflow.com/questions/48496311/how-to-customize-sorting-behaviour-in-qtablewidget.
 class SortableItem(QTableWidgetItem):
+    # This is called when a colum is sorted. This makes sure
+    # that sorting works for both numbers and text.
     def __lt__(self, other):
         try:
             return float(self.text()) < float(other.text())
@@ -43,6 +45,7 @@ class MyWindow(QWidget):
         self.dataset_box.text = 'Select A Dataset...'
         self.dataset_box.read_only = True
 
+        # This opens a file picker.
         select_button = QPushButton('Select')
         select_button.clicked.connect(self.selectDataset)
 
@@ -50,7 +53,7 @@ class MyWindow(QWidget):
         top_row.add_widget(self.dataset_box, 1)
         top_row.add_widget(select_button)
 
-        # Data processing controls.
+        # Data processing controls. This lists the dataset's columns. Only some buttons use it.
         self.column_selector = QComboBox()
         self.column_selector.tool_tip = (
             'Column used by Fill Median and Fill Mode.'
@@ -87,7 +90,8 @@ class MyWindow(QWidget):
         )
         self.general_clean_button.clicked.connect(self.generalClean)
 
-        # These controls only make sense once a dataset is loaded.
+        # These controls only make sense once a dataset is loaded, so we keep
+        # them in a list to enable/disable them all at once.
         self.data_buttons = [
             self.count_na_button,
             self.fill_median_button,
@@ -109,7 +113,7 @@ class MyWindow(QWidget):
         processing_row.add_widget(self.remove_duplicates_button)
         processing_row.add_widget(self.general_clean_button)
 
-        # Table.
+        # Table that shows the dataset. Cells are read-only and clicking a column "title cell" sorts the whole column.
         self.table = QTableWidget()
         self.table.edit_triggers = QAbstractItemView.EditTrigger.NoEditTriggers
         self.table.word_wrap = False
@@ -206,6 +210,7 @@ class MyWindow(QWidget):
         file_name, _ = QFileDialog.get_open_file_name(
             self, 'Select a Dataset', 'datasets', 'CSV Files (*.csv)')
 
+        # The dialog was closed before choosing a file.
         if file_name == '':
             return
 
@@ -229,6 +234,7 @@ class MyWindow(QWidget):
             button.enabled = enabled
 
     def updateColumnSelection(self):
+        # Remember the choice so cleaning operations don't reset it.
         previous = self.column_selector.current_text
         self.column_selector.clear()
 
@@ -242,6 +248,7 @@ class MyWindow(QWidget):
         if previous in columns:
             self.column_selector.current_text = previous
 
+    # Returns the column chosen in the dropdown, or None.
     def selectedColumn(self):
         column = self.column_selector.current_text
         if not column:
@@ -261,12 +268,14 @@ class MyWindow(QWidget):
         self.generate_button.enabled = self.df is not None and not self.df.empty
         self.resetGraph()
 
+    # Put the graph area back to the placeholder text.
     def resetGraph(self):
         self.graph_display.clear()
         self.graph_display.text = 'Generate a graph to display it here.'
 
     # This applies a data function to the correct columns in the table.
     def applyDataFunction(self, function, *args):
+        # Set to "None" when no dataset loaded.
         if self.df is None:
             return
 
@@ -274,6 +283,7 @@ class MyWindow(QWidget):
             # Work on a copy so a failed operation leaves the table unchanged.
             result = function(self.df.copy(), *args)
         except Exception as error:
+            # Show the error in a popup instead of crashing the app.
             QMessageBox.warning(
                 self,
                 'Data Processing Error',
@@ -281,6 +291,7 @@ class MyWindow(QWidget):
             )
             return
 
+        # The function produced no new dataframe, so leave everything as it is.
         if result is None:
             return
 
@@ -323,6 +334,7 @@ class MyWindow(QWidget):
     def generalClean(self):
         self.applyDataFunction(data.general_clean)
 
+    # Fill the table widget with the contents of a dataframe.
     def showTable(self, df):
         # Temporarily disable sorting before filling in the table.
         self.table.sorting_enabled = False
